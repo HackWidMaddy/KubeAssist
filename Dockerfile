@@ -18,7 +18,12 @@ COPY backend ./backend
 COPY kubeassist_rag ./kubeassist_rag
 COPY rag.py run.py ./
 COPY --from=client /src/frontend/dist ./frontend/dist
+COPY rag-index/openshift_index.sqlite3.gz /tmp/openshift_index.sqlite3.gz
+
+ARG RAG_INDEX_SHA256=2756AE1C6E67C35C7074EFAE6093D76005FE8762763ED55AFB97867EE0CCD202
+RUN python -c "import gzip, hashlib, os, shutil; from pathlib import Path; source=Path('/tmp/openshift_index.sqlite3.gz'); target=Path('/app/.cache/openshift_index.sqlite3'); target.parent.mkdir(parents=True, exist_ok=True); src=gzip.open(source, 'rb'); dst=target.open('wb'); shutil.copyfileobj(src, dst); src.close(); dst.close(); index=target.open('rb'); actual=hashlib.file_digest(index, 'sha256').hexdigest(); index.close(); expected=os.environ['RAG_INDEX_SHA256'].lower(); assert actual == expected, 'RAG index SHA-256 mismatch'; source.unlink()"
 
 ENV KUBEASSIST_HOST=0.0.0.0
+ENV INDEX_STATE=/app/.cache/openshift_index.sqlite3
 EXPOSE 8000
 CMD ["python", "run.py"]

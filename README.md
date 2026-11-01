@@ -385,6 +385,23 @@ docker run -d `
 
 The container automatically serves the compiled SPA alongside the FastAPI endpoints.
 
+### Render (free demo)
+
+The root `render.yaml` defines a free Docker web service and enables
+`KUBEASSIST_DEMO_ONLY`, so the public deployment cannot accept real cluster
+credentials. Connect this repository as a Blueprint in the Render Dashboard
+and deploy it, or use the Render CLI.
+
+The free service has an ephemeral filesystem, so it cannot retain files written
+at runtime across deploys. A compressed SQLite documentation index is stored
+in `rag-index/openshift_index.sqlite3.gz` (about 35 MiB); the Docker build
+unpacks it to `/app/.cache/openshift_index.sqlite3` and verifies its SHA-256.
+This read-only snapshot keeps the app's current SQLite full-text RAG available
+without a persistent disk. The app's chat does not currently query the Qdrant
+vectors; those are used by the separate `rag.py` CLI with local Ollama.
+Deploying Qdrant-backed vector retrieval in the app requires a hosted Qdrant
+service and an accessible embedding provider.
+
 ---
 
 ## Documentation RAG Ingestion CLI

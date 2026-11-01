@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: kubeassist
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /
+    envVars:
+      - key: KUBEASSIST_HOST
+        value: 0.0.0.0
+      - key: KUBEASSIST_DEMO_ONLY
+        value: "true"
