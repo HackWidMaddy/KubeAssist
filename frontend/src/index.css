@@ -1,0 +1,551 @@
+@import "tailwindcss";
+
+@theme {
+  --color-canvas: #0b1119;
+  --color-surface: #0e151e;
+  --color-panel: #111923;
+  --color-panel-soft: #141e29;
+  --color-elevated: #1b2938;
+  --color-line: #293746;
+  --color-line-bright: #3a4c60;
+  --color-ink: #e9eff8;
+  --color-soft: #b8c5d7;
+  --color-muted: #7c8ca4;
+  --color-faint: #546177;
+  --color-accent: #779bc7;
+  --color-accent-strong: #587ca8;
+  --color-teal: #5eaaa4;
+  --color-mint: #68b58f;
+  --color-amber: #fbbf24;
+  --color-orange: #fb923c;
+  --color-danger: #fb7185;
+  --color-violet: #b49cff;
+
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --animate-fade-up: fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-fade-in: fade-in 0.3s ease-out both;
+  --animate-shimmer: shimmer 1.8s linear infinite;
+  --animate-pulse-soft: pulse-soft 2.8s ease-in-out infinite;
+  --animate-float: float 9s ease-in-out infinite;
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -600px 0;
+  }
+  100% {
+    background-position: 600px 0;
+  }
+}
+
+@keyframes pulse-soft {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -14px, 0);
+  }
+}
+
+@keyframes blink {
+  0%,
+  45% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes scanline {
+  0% {
+    transform: translateY(-120%);
+  }
+  100% {
+    transform: translateY(120%);
+  }
+}
+
+:root {
+  color-scheme: dark;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: #0b1119;
+  color: #e9eff8;
+  font-family: var(--font-sans);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11", "ss01";
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+::selection {
+  background: rgba(96, 145, 255, 0.28);
+  color: #fff;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #233349 transparent;
+}
+
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #223148;
+  border-radius: 99px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #314562;
+  background-clip: content-box;
+}
+
+button,
+a,
+input,
+textarea,
+select {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  cursor: pointer;
+}
+
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+@layer components {
+  .app-background {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background: linear-gradient(180deg, #0b1119 0%, #0a1018 58%, #0b1119 100%);
+  }
+
+  .dot-grid {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    display: none;
+  }
+
+  .panel {
+    border: 1px solid #263241;
+    background: #111923;
+    border-radius: 0.75rem;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
+  }
+
+  .panel-raised {
+    border: 1px solid #303e4e;
+    background: #141d28;
+    border-radius: 0.75rem;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+  }
+
+  .panel-interactive {
+    transition: border-color 150ms ease, background-color 150ms ease;
+  }
+
+  .panel-interactive:hover {
+    border-color: #46586d;
+    background-color: #172230;
+  }
+
+  .hairline {
+    border-color: rgba(34, 49, 71, 0.72);
+  }
+
+  .gradient-text {
+    color: #e5edf6;
+  }
+
+  .accent-text {
+    color: #a9c3e6;
+  }
+
+  .focus-ring {
+    outline: none;
+  }
+
+  .focus-ring:focus-visible {
+    box-shadow:
+      0 0 0 1px rgba(6, 10, 18, 1),
+      0 0 0 3px rgba(96, 145, 255, 0.4);
+  }
+
+  .mono {
+    font-family: var(--font-mono);
+    font-variant-ligatures: none;
+  }
+
+  .surface-grid {
+    background-image:
+      linear-gradient(rgba(148, 163, 184, 0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(148, 163, 184, 0.045) 1px, transparent 1px);
+    background-size: 36px 36px;
+  }
+
+  .noise::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.028;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.72' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  .skeleton {
+    background: linear-gradient(90deg, #101a29 20%, #172337 40%, #101a29 60%);
+    background-size: 900px 100%;
+    animation: shimmer 1.8s linear infinite;
+  }
+
+  .scroll-fade {
+    mask-image: linear-gradient(to bottom, transparent, black 12px, black calc(100% - 16px), transparent);
+  }
+
+  .chat-scroll {
+    scrollbar-gutter: stable;
+  }
+
+  .status-dot {
+    box-shadow: 0 0 0 3px rgba(61, 220, 151, 0.1);
+  }
+
+  .glow-border {
+    position: relative;
+  }
+
+  .glow-border::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(130deg, rgba(96, 145, 255, 0.55), rgba(45, 212, 191, 0.08) 35%, transparent 65%);
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+
+  .scan-beam {
+    position: absolute;
+    inset-inline: 0;
+    height: 120px;
+    background: linear-gradient(180deg, transparent, rgba(96, 145, 255, 0.08), transparent);
+    animation: scanline 4s ease-in-out infinite;
+    pointer-events: none;
+  }
+
+  .monaco-shell .monaco-editor,
+  .monaco-shell .monaco-editor-background,
+  .monaco-shell .monaco-editor .margin {
+    background-color: transparent !important;
+  }
+
+  .monaco-shell .monaco-editor .scroll-decoration {
+    box-shadow: none !important;
+  }
+}
+
+/* Markdown rendered inside chat and briefs */
+.md {
+  font-size: 13.5px;
+  line-height: 1.75;
+  color: #c7d3e3;
+  overflow-wrap: anywhere;
+}
+
+.md > * + * {
+  margin-top: 0.7em;
+}
+
+.md h1,
+.md h2,
+.md h3,
+.md h4 {
+  color: #f0f5fd;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+  margin-top: 1.15em;
+  margin-bottom: 0.35em;
+}
+
+.md h1 {
+  font-size: 1.18em;
+}
+
+.md h2 {
+  font-size: 1.08em;
+}
+
+.md h3 {
+  font-size: 1em;
+}
+
+.md p {
+  margin: 0;
+}
+
+.md strong {
+  color: #eef4ff;
+  font-weight: 600;
+}
+
+.md em {
+  color: #a9b8cc;
+}
+
+.md a {
+  color: #8eb3ff;
+  text-decoration: none;
+  border-bottom: 1px solid rgba(142, 179, 255, 0.25);
+}
+
+.md a:hover {
+  border-color: rgba(142, 179, 255, 0.75);
+}
+
+.md ul,
+.md ol {
+  padding-left: 1.2em;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3em;
+}
+
+.md ul {
+  list-style: disc;
+}
+
+.md ol {
+  list-style: decimal;
+}
+
+.md li::marker {
+  color: #5f7ba6;
+}
+
+.md blockquote {
+  border-left: 2px solid rgba(96, 145, 255, 0.45);
+  padding: 0.55em 0.9em;
+  background: rgba(96, 145, 255, 0.06);
+  border-radius: 0 0.5rem 0.5rem 0;
+  color: #aebdd2;
+}
+
+.md code {
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  background: rgba(96, 145, 255, 0.09);
+  border: 1px solid rgba(96, 145, 255, 0.11);
+  color: #cfe0ff;
+  padding: 0.13em 0.38em;
+  border-radius: 0.35rem;
+  white-space: nowrap;
+}
+
+.md pre {
+  margin: 0;
+}
+
+.md pre code {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font-size: 12px;
+  line-height: 1.65;
+  white-space: pre;
+  color: #cbd8ea;
+}
+
+.md table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.93em;
+}
+
+.md th,
+.md td {
+  border: 1px solid #1e2b3e;
+  padding: 0.42em 0.6em;
+  text-align: left;
+}
+
+.md th {
+  background: rgba(255, 255, 255, 0.025);
+  color: #dce7f6;
+  font-weight: 550;
+}
+
+.md hr {
+  border: 0;
+  border-top: 1px solid rgba(34, 49, 71, 0.8);
+}
+
+.stream-cursor::after {
+  content: "▍";
+  display: inline-block;
+  margin-left: 2px;
+  color: #77a2ff;
+  animation: blink 1s step-end infinite;
+  transform: translateY(1px);
+}
+
+/* React Flow overrides */
+.react-flow {
+  --xy-background-color: transparent;
+  --xy-edge-stroke: #2a3c55;
+}
+
+.react-flow__attribution {
+  display: none;
+}
+
+.react-flow__controls {
+  box-shadow: none !important;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid #223149;
+  background: rgba(10, 17, 27, 0.92);
+  backdrop-filter: blur(12px);
+}
+
+.react-flow__controls-button {
+  width: 28px;
+  height: 28px;
+  background: transparent;
+  border-bottom: 1px solid #1c2a3e;
+  color: #8ea2bd;
+  fill: #8ea2bd;
+}
+
+.react-flow__controls-button:hover {
+  background: rgba(96, 145, 255, 0.12);
+}
+
+.react-flow__controls-button:last-child {
+  border-bottom: none;
+}
+
+.react-flow__minimap {
+  border: 1px solid #223149;
+  border-radius: 10px;
+  overflow: hidden;
+  background: rgba(8, 13, 22, 0.92) !important;
+}
+
+.react-flow__edge-path {
+  transition: stroke 160ms ease, opacity 160ms ease;
+}
+
+.react-flow__node {
+  cursor: pointer;
+}
+
+.react-flow__node.selected > div > .kube-node-shell,
+.react-flow__node.selected .kube-node-shell {
+  border-color: rgba(96, 145, 255, 0.75);
+  box-shadow:
+    0 0 0 1px rgba(96, 145, 255, 0.35),
+    0 18px 48px -20px rgba(0, 0, 0, 0.95),
+    0 0 30px -8px rgba(96, 145, 255, 0.3);
+}
+
+/* Monaco tweaks */
+.monaco-shell .monaco-editor .view-overlays .current-line {
+  border: none !important;
+}
+
+.monaco-shell .monaco-editor .line-numbers {
+  color: #40526c !important;
+}
+
+.monaco-shell .monaco-editor .cldr {
+  color: #7da4ff !important;
+}
+
+textarea {
+  resize: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
