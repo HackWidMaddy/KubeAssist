@@ -1,8 +1,55 @@
-# KubeAssist
+<div align="center">
 
-A local-first, production-grade Kubernetes & OpenShift copilot designed for real-time infrastructure visualization, deterministic configuration hardening, and grounded diagnostic assistance.
+# ☸️ KubeAssist
 
-KubeAssist runs entirely within your control plane: connects directly to any Kubernetes or OpenShift cluster via kubeconfig or service account tokens, maps resources into interactive topology graphs, audits manifests across 25 security rules, and runs an agentic AI diagnostic loop backed by high-throughput LLMs (Groq pool or fine-tuned Qwen3-4B on Hugging Face ZeroGPU) with local AsciiDoc RAG documentation grounding.
+### Your Kubernetes command center
+
+**Explore clusters. Trace workloads. Catch risky YAML. Get answers grounded in OpenShift docs.**
+
+[![Live demo](https://img.shields.io/badge/Live_demo-Open-7c5cff?style=for-the-badge)](https://kubeassist.onrender.com)
+[![React](https://img.shields.io/badge/React-19-149eca?style=flat-square&logo=react&logoColor=white)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-7-3178c6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![FastAPI](https://img.shields.io/badge/API-FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![Docker](https://img.shields.io/badge/Deploy-Docker-2496ed?style=flat-square&logo=docker&logoColor=white)](https://www.docker.com/)
+
+<br />
+
+| 🗺️ **See your cluster** | 🛡️ **Harden manifests** | 🤖 **Ask with context** |
+|:---:|:---:|:---:|
+| Follow resources and relationships in a live topology graph. | Scan YAML with 25 deterministic Kubernetes security rules. | Stream answers with bounded read-only diagnostics and OpenShift doc retrieval. |
+
+</div>
+
+> **Try it now:** [Open the live demo](https://kubeassist.onrender.com). The public Render deployment is demo-only: connecting real clusters is disabled. Self-host KubeAssist to connect to your own cluster.
+
+<details>
+<summary>✨ What can I do with KubeAssist?</summary>
+
+- **Map infrastructure:** explore Kubernetes and OpenShift resources and their relationships.
+- **Inspect YAML:** edit manifests and see deterministic security findings with remediation guidance.
+- **Chat with context:** ask general, cluster, or manifest questions; diagnostics are read-only and bounded.
+- **Ground OpenShift answers:** retrieve passages from the OpenShift 4.18 documentation index and cite their source URLs.
+- **Choose an AI provider:** use the Groq key pool or the configured Hugging Face Space.
+
+</details>
+
+<details>
+<summary>🧭 Jump to a section</summary>
+
+- [Architecture](#architecture-overview)
+- [Security model](#1-in-memory-cluster-session--security-model)
+- [Infrastructure topology](#2-live-infrastructure-topology-resolver)
+- [Manifest scanner](#3-deterministic-hardening-scanner)
+- [AI diagnostics](#4-dual-engine-ai--bounded-diagnostic-loop)
+- [Documentation RAG](#5-openshift-418-asciidoc-rag-pipeline)
+- [Demo cluster](#6-realistic-built-in-sandbox-cluster-northstar-prod)
+- [API reference](#api-specification)
+- [Configuration](#configuration-reference)
+- [Run locally](#local-setup--quickstart)
+- [Docker & Render](#docker-deployment)
+- [RAG indexing CLI](#documentation-rag-ingestion-cli)
+
+</details>
 
 ---
 
@@ -46,10 +93,14 @@ flowchart TD
             FineTuned["Qwen3-4B QLoRA Fine-Tuned Model"]
             SpaceWaker["Automated Space Wake/Restart Protocol"]
         end
-        subgraph LocalRAG["OpenShift 4.18 RAG Pipeline"]
-            AsciiDocParser["AsciiDoc Semantic Chunker"]
-            QdrantDB["Local Vector Store (Qdrant)"]
+        subgraph LocalRAG["App RAG (SQLite full-text search)"]
+            SQLiteIndex["Packaged SQLite FTS index"]
         end
+    end
+    subgraph CLI["Separate RAG ingestion CLI"]
+        AsciiDocParser["AsciiDoc Semantic Chunker"]
+        QdrantDB["Local Qdrant vectors"]
+        Ollama["Local Ollama embeddings"]
     end
 
     Client -->|HTTP / SSE / NDJSON| Gateway
@@ -74,17 +125,20 @@ flowchart TD
     Router --> AIEngine
     AIEngine --> GroqPool
     AIEngine --> HFSpace
-    AIEngine --> LocalRAG
-    LocalRAG --> Router
+    Router --> SQLiteIndex
+    SQLiteIndex --> GroqPool
+    CLI --> AsciiDocParser
+    AsciiDocParser --> QdrantDB
+    AsciiDocParser --> Ollama
     GroqPool -->|NDJSON Token Stream| UI_Chat
     HFSpace -->|NDJSON Token Stream| UI_Chat
 ```
 
 ---
 
-## Core Subsystems & Mechanics
+## 🧩 Core Subsystems & Mechanics
 
-### 1. In-Memory Cluster Session & Security Model
+### 1. 🔐 In-Memory Cluster Session & Security Model
 
 KubeAssist implements strict operational boundaries to guarantee cluster safety and credential isolation:
 
@@ -98,7 +152,7 @@ KubeAssist implements strict operational boundaries to guarantee cluster safety 
 
 ---
 
-### 2. Live Infrastructure Topology Resolver
+### 2. 🗺️ Live Infrastructure Topology Resolver
 
 The infrastructure graph (`/infrastructure`) uses `@xyflow/react` and `dagre` to compute real-time directed hierarchical layouts:
 
@@ -112,9 +166,12 @@ The infrastructure graph (`/infrastructure`) uses `@xyflow/react` and `dagre` to
 
 ---
 
-### 3. Deterministic Hardening Scanner
+### 3. 🛡️ Deterministic Hardening Scanner
 
-The security engine (`backend/scanner.py`) audits manifests using zero external dependencies or runtime network calls. It inspects resource ASTs and applies 25 CIS-aligned hardening rules.
+The security engine (`backend/scanner.py`) audits manifests with no external dependencies or runtime network calls. It inspects resource ASTs and applies 25 CIS-aligned hardening rules.
+
+<details>
+<summary>📊 Risk scoring model and grade bands</summary>
 
 #### Mathematical Risk Scoring & Letter Grade Formula
 
@@ -141,6 +198,11 @@ $$\text{Risk Score} = \operatorname{round}\left(100 \times \left(1 - e^{-\frac{\
 | `40 – 59` | **D** | Elevated risk; privilege escalation or root execution allowed |
 | `60 – 79` | **E** | Severe risk; host paths mounted or wildcard RBAC active |
 | `80 – 100` | **F** | Critical vulnerability posture; full cluster compromise possible |
+
+</details>
+
+<details>
+<summary>📋 Browse all 25 KSV hardening rules</summary>
 
 #### 25 Hardening Rule Catalog (KSV Series)
 
@@ -172,9 +234,11 @@ $$\text{Risk Score} = \operatorname{round}\left(100 \times \left(1 - e^{-\frac{\
 | `KSV-024` | **Critical** | RBAC | cluster-admin bound to workload | Non-system ServiceAccount bound to `cluster-admin` ClusterRole |
 | `KSV-025` | **Medium** | Network Exposure | Namespace missing NetworkPolicy | Namespace contains workloads but lacks any `NetworkPolicy` |
 
+</details>
+
 ---
 
-### 4. Dual-Engine AI & Bounded Diagnostic Loop
+### 4. 🤖 Dual-Engine AI & Bounded Diagnostic Loop
 
 ```mermaid
 sequenceDiagram
@@ -230,32 +294,22 @@ Groq integration features production-grade resilience:
 
 ---
 
-### 5. OpenShift 4.18 AsciiDoc RAG Pipeline
+### 5. 📚 OpenShift 4.18 AsciiDoc RAG Pipeline
 
-For authoritative guidance, KubeAssist includes an offline-capable RAG pipeline built over the official OpenShift documentation repository (`enterprise-4.18` branch):
+KubeAssist has two related documentation-index paths. **App chat uses the packaged SQLite full-text index**; the separate ingestion CLI builds a local Qdrant vector index.
 
-```
-openshift-docs/*.adoc
-         │
-         ▼
-[asciidoc.py Chunker] ──► Discards includes/build configs, parses headings & modules
-         │
-         ▼
-[Local Qdrant DB]    ──► Dense vector indexing in .cache/qdrant
-         │
-         ▼
-[Dense Retrieval]    ──► Cosine similarity top-k search with query expansion
-         │
-         ▼
-[System Prompt Injection] ──► Injects exact documentation excerpts with verified GitHub source URLs
-```
+| Path | Retrieval and storage | Embeddings |
+| :--- | :--- | :--- |
+| App chat | SQLite FTS index at `INDEX_STATE`; retrieved excerpts are added to the Groq prompt. | No embedding service required |
+| `python rag.py ingest` CLI | Local Qdrant collection in `.cache/qdrant`; progress is checkpointed in `.cache/openshift_index.sqlite3`. | Local Ollama model |
 
-- **Resumable Ingestion**: Checkpoints processed files in `.cache/openshift_index.sqlite3`.
-- **Strict Grounding Prompt**: The model is instructed to cite verified documentation links (`https://github.com/openshift/openshift-docs/blob/enterprise-4.18/...`) and disclaim general Kubernetes knowledge if no exact OpenShift documentation passage is retrieved.
+Both use the official OpenShift documentation (`enterprise-4.18`) and source links. For the app's supported flow, the assistant is instructed to cite retrieved documentation and say when the excerpts do not answer the question.
+
+> **Hosted demo:** the SQLite index is packaged into the Docker image, so app chat can retrieve docs without a persistent Render disk. The CLI's Qdrant data is separate and is not queried by the deployed app.
 
 ---
 
-### 6. Realistic Built-In Sandbox Cluster (`northstar-prod`)
+### 6. 🧪 Realistic Built-In Sandbox Cluster (`northstar-prod`)
 
 KubeAssist ships with `backend/demo.py`, providing a complete mock Kubernetes infrastructure without requiring cluster credentials:
 
@@ -266,9 +320,12 @@ KubeAssist ships with `backend/demo.py`, providing a complete mock Kubernetes in
 
 ---
 
-## API Specification
+## 🔌 API Specification
 
 All cluster inspection and scan routes require an `X-Session-ID` header.
+
+<details>
+<summary>📡 Expand endpoint reference</summary>
 
 | Method | Endpoint | Description | Payload / Query Parameters |
 | :--- | :--- | :--- | :--- |
@@ -284,11 +341,16 @@ All cluster inspection and scan routes require an `X-Session-ID` header.
 | `POST` | `/api/ai/infrastructure-brief`| Stream high-level operational briefing grounded in current infrastructure snapshot | `{ "include_security": true }` |
 | `POST` | `/api/ai/security-brief` | Stream security remediation brief based on latest scan findings | _None_ |
 
+</details>
+
 ---
 
-## Configuration Reference
+## ⚙️ Configuration Reference
 
 All environment variables can be placed in a `.env` file at the repository root:
+
+<details>
+<summary>⚙️ Expand environment variable reference</summary>
 
 | Variable | Default | Purpose |
 | :--- | :--- | :--- |
@@ -312,9 +374,11 @@ All environment variables can be placed in a `.env` file at the repository root:
 | `INDEX_STATE` | `.cache/openshift_index.sqlite3` | SQLite path tracking documentation chunking state |
 | `QDRANT_COLLECTION` | `openshift_4_18_docs_v3` | Qdrant collection name for documentation vectors |
 
+</details>
+
 ---
 
-## Local Setup & Quickstart
+## 🚀 Local Setup & Quickstart
 
 ### Prerequisites
 - **Python**: 3.10+
@@ -367,7 +431,7 @@ Once `frontend/dist` is populated, visit **http://127.0.0.1:8000**.
 
 ---
 
-## Docker Deployment
+## 🐳 Docker Deployment
 
 Build and run a self-contained production container hosting both frontend and backend:
 
@@ -389,8 +453,10 @@ The container automatically serves the compiled SPA alongside the FastAPI endpoi
 
 The root `render.yaml` defines a free Docker web service and enables
 `KUBEASSIST_DEMO_ONLY`, so the public deployment cannot accept real cluster
-credentials. Connect this repository as a Blueprint in the Render Dashboard
-and deploy it, or use the Render CLI.
+credentials. The live service is [kubeassist.onrender.com](https://kubeassist.onrender.com).
+To create your own instance, connect this repository as a Blueprint in the
+[Render Dashboard](https://dashboard.render.com/blueprints) and deploy it, or
+use the Render CLI.
 
 The free service has an ephemeral filesystem, so it cannot retain files written
 at runtime across deploys. A compressed SQLite documentation index is stored
@@ -404,7 +470,7 @@ service and an accessible embedding provider.
 
 ---
 
-## Documentation RAG Ingestion CLI
+## 📚 Documentation RAG Ingestion CLI
 
 To index or update the local OpenShift 4.18 documentation vector database:
 
@@ -418,7 +484,7 @@ python rag.py ask "How do I configure an ingress controller with custom TLS cert
 
 ---
 
-## Verification & Quality Assurance
+## ✅ Verification & Quality Assurance
 
 ```powershell
 # Backend syntax and import verification
